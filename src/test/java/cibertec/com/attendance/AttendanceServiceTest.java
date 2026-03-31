@@ -26,7 +26,8 @@ class AttendanceServiceTest {
     private ConfigService config;
     @InjectMocks
     private AttendanceService attendanceService;
-
+/*
+//TEST01
     @Test
     @DisplayName("Registro exitoso dentro del horario sin tardanza")
     void testSuccessfulAttendanceWithinSchedule() {
@@ -43,4 +44,23 @@ class AttendanceServiceTest {
         // verificamos si guardo
         verify(repository, times(1)).saveAttendance(eq("EMP001"), eq("huella"),eq(now), eq("ON_TIME"));
     }
+
+ */
+//TEST02
+@Test
+@DisplayName("Registro con tardanza fuera de tolerancia debe marcar como tarde")
+void testLateAttendanceBeyondTolerance() {
+    LocalDateTime now = LocalDateTime.of(2026,3,30,8,31);// 8:31am es tarde
+    when(clock.getCurrentDateTime()).thenReturn(now);
+    when(config.getStartTime()).thenReturn(LocalTime.of(8,0));
+    when(config.getLateToleranceMinutes()).thenReturn(15);// tolerancia hasta las 8:15am
+    when(repository.hasCheckedToday("EMP002")).thenReturn(false);
+
+    //ejecutamos
+    String result = attendanceService.registerAttendance("EMP002", "codigo");
+    //verificamos
+    assertEquals("Asistencia registrada: Tardanza", result);
+    // verificamos si guardo
+    verify(repository, times(1)).saveAttendance(eq("EMP002"), eq("codigo"),eq(now), eq("LATE"));
+}
 }
